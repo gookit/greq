@@ -642,7 +642,11 @@ func (h *Client) NewRequest(method, url string, optFns ...OptionFn) (*http.Reque
 
 func (h *Client) buildFullURL(url string) string {
 	fullURL := url
-	hasScheme := strings.HasPrefix(url, "http")
+	// NOTE: check for a real scheme prefix. A bare host may itself start with
+	// "http" (e.g. httpbin.org), so HasPrefix(url, "http") would wrongly
+	// treat it as an absolute URL and skip adding the default scheme.
+	lowerURL := strings.ToLower(url)
+	hasScheme := strings.HasPrefix(lowerURL, "http://") || strings.HasPrefix(lowerURL, "https://")
 	if len(h.BaseURL) > 0 {
 		if !hasScheme {
 			fullURL = h.BaseURL + url
