@@ -1,6 +1,6 @@
 // Package batch provides utilities for batch processing HTTP requests
-//  - supports concurrent execution with configurable concurrency and timeout
-//  - provides methods for adding requests and executing them in batches
+//   - supports concurrent execution with configurable concurrency and timeout
+//   - provides methods for adding requests and executing them in batches
 package batch
 
 import (
@@ -64,7 +64,7 @@ func ExecuteAny(requests []*Request, optFns ...ProcessOptionFn) *Result {
 }
 
 // GetAll executes multiple GET requests and waits for all to complete
-//  - each request will be assigned an ID as "id_<index>"
+//   - each request will be assigned an ID as "id_<index>"
 func GetAll(urls []string, optFns ...greq.OptionFn) Results {
 	bp := NewProcessor()
 	for i, url := range urls {
@@ -74,7 +74,7 @@ func GetAll(urls []string, optFns ...greq.OptionFn) Results {
 }
 
 // GetAny executes multiple GET requests and returns first successful result
-//  - each request will be assigned an ID as "id_<index>"
+//   - each request will be assigned an ID as "id_<index>"
 func GetAny(urls []string, optFns ...greq.OptionFn) *Result {
 	bp := NewProcessor()
 	for i, url := range urls {
@@ -84,7 +84,7 @@ func GetAny(urls []string, optFns ...greq.OptionFn) *Result {
 }
 
 // PostAll executes multiple POST requests and waits for all to complete
-//  - each request will be assigned an ID as "id_<index>"
+//   - each request will be assigned an ID as "id_<index>"
 func PostAll(urls []string, bodies []any, optFns ...greq.OptionFn) Results {
 	if len(urls) != len(bodies) {
 		panic("urls and bodies must have the same length")

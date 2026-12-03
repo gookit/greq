@@ -12,12 +12,12 @@ import (
 // HTTPFile represents an HTTP request file. It contains a list of HTTP requests.
 //
 // 文件内容格式:
-//    - 每个HTTP请求以方法、URL和空行开始
-//    - 头部键值对每行一个，格式为 "Key: Value"
-//    - 空行后为请求体（可选） `@filename` 可以指定请求体内容从文件中读取
-//    - 可以使用变量替换请求中的内容，格式为 `${var_name}`
-//    - 每个请求之间用 `空行+###开头的行` 分隔
-//    - 单个 # 开头的行是注释，会被忽略
+//   - 每个HTTP请求以方法、URL和空行开始
+//   - 头部键值对每行一个，格式为 "Key: Value"
+//   - 空行后为请求体（可选） `@filename` 可以指定请求体内容从文件中读取
+//   - 可以使用变量替换请求中的内容，格式为 `${var_name}`
+//   - 每个请求之间用 `空行+###开头的行` 分隔
+//   - 单个 # 开头的行是注释，会被忽略
 type HTTPFile struct {
 	// FilePath is the path of the HTTP request file.
 	FilePath string
@@ -148,8 +148,8 @@ func (hf *HTTPFile) Parse() error {
 
 			// 创建新请求
 			currentReq = &HTTPRequest{
-				Name:    strings.TrimSpace(strings.TrimPrefix(trimmedLine, "###")),
-				Headers: make(map[string]string),
+				Name:     strings.TrimSpace(strings.TrimPrefix(trimmedLine, "###")),
+				Headers:  make(map[string]string),
 				Comments: make([]string, 0),
 			}
 			// 将全局注释添加到当前请求
@@ -163,7 +163,7 @@ func (hf *HTTPFile) Parse() error {
 		// 如果没有当前请求，创建一个
 		if currentReq == nil {
 			currentReq = &HTTPRequest{
-				Headers: make(map[string]string),
+				Headers:  make(map[string]string),
 				Comments: make([]string, 0),
 			}
 			// 将全局注释添加到当前请求
