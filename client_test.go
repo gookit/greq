@@ -488,3 +488,13 @@ func TestClient_UploadWithData(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.True(t, resp.IsOK())
 }
+
+func TestClient_buildFullURL_bareHostStartingWithHTTP(t *testing.T) {
+	// a bare host (no scheme) whose name starts with "http" must still get
+	// the default https:// scheme, just like any other bare host.
+	req, err := greq.New().NewRequest(http.MethodGet, "httpbin.org/get")
+	assert.NoErr(t, err)
+	assert.Eq(t, "https", req.URL.Scheme)
+	assert.Eq(t, "httpbin.org", req.URL.Host)
+	assert.Eq(t, "/get", req.URL.Path)
+}
