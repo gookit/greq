@@ -610,13 +610,43 @@ func (h *Client) sendRequestWithRetry(req *http.Request, attempt int, cfg retryC
 	}
 
 	if shouldRetry(resp, err, attempt, cfg) {
+		nextReq, ok := requestForRetry(req)
+		if !ok {
+			return resp, err
+		}
+
+		// the caller never sees this response, so its body must be closed here.
+		if resp != nil && resp.Response != nil {
+			resp.QuietCloseBody()
+		}
 		if cfg.retryDelay > 0 {
 			time.Sleep(time.Duration(cfg.retryDelay) * time.Millisecond)
 		}
-		return h.sendRequestWithRetry(req, attempt+1, cfg)
+		return h.sendRequestWithRetry(nextReq, attempt+1, cfg)
 	}
 
 	return resp, err
+}
+
+// requestForRetry returns a request that can be sent again. Sending consumes the
+// body, so the copy gets a fresh one from GetBody. It reports false when the body
+// cannot be read a second time, eg: a custom io.Reader.
+func requestForRetry(req *http.Request) (*http.Request, bool) {
+	if req.Body == nil || req.Body == http.NoBody {
+		return req, true
+	}
+	if req.GetBody == nil {
+		return nil, false
+	}
+
+	body, err := req.GetBody()
+	if err != nil {
+		return nil, false
+	}
+
+	nextReq := req.WithContext(req.Context())
+	nextReq.Body = body
+	return nextReq, true
 }
 
 // shouldRetry checks the resolved retry config against the current attempt/result.
