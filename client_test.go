@@ -3,14 +3,17 @@ package greq_test
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gookit/goutil/dump"
+	"github.com/gookit/goutil/netutil/httpreq"
 	"github.com/gookit/goutil/testutil"
 	"github.com/gookit/goutil/x/assert"
 	"github.com/gookit/greq"
@@ -181,6 +184,70 @@ func TestClient_Retry_ServerError(t *testing.T) {
 	assert.NotNil(t, resp)
 	assert.Eq(t, 200, resp.StatusCode)
 	assert.Eq(t, 3, attemptCount) // 应该重试了2次，总共3次请求
+}
+
+// TestClient_Retry_Body checks that every attempt sends the whole request body.
+func TestClient_Retry_Body(t *testing.T) {
+	var bodies []string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(bs))
+		if len(bodies) < 3 {
+			w.Header().Set("Connection", "close") // net/http rewinds the body only on a reused connection
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	defer ts.Close()
+
+	resp, err := greq.New(ts.URL).WithMaxRetries(3).PostDo("/", greq.WithBody("hello"))
+	assert.NoErr(t, err)
+	assert.Eq(t, http.StatusOK, resp.StatusCode)
+	assert.Eq(t, []string{"hello", "hello", "hello"}, bodies)
+	assert.NoErr(t, resp.CloseBody())
+}
+
+// TestClient_Retry_BodyNotReplayable checks that a body that can be read only once is not sent again.
+func TestClient_Retry_BodyNotReplayable(t *testing.T) {
+	var bodies []string
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(bs))
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer ts.Close()
+
+	body := io.MultiReader(strings.NewReader("hello"))
+	resp, err := greq.New(ts.URL).WithMaxRetries(3).Post("/").BodyReader(body).Do()
+	assert.NoErr(t, err)
+	assert.Eq(t, http.StatusServiceUnavailable, resp.StatusCode)
+	assert.Eq(t, []string{"hello"}, bodies)
+	assert.NoErr(t, resp.CloseBody())
+}
+
+// TestClient_Retry_CloseBody checks that the response of a retried attempt is closed.
+func TestClient_Retry_CloseBody(t *testing.T) {
+	var closed []bool
+	var doer httpreq.DoerFunc = func(req *http.Request) (*http.Response, error) {
+		i := len(closed)
+		closed = append(closed, false)
+		body := &closeRecorder{Reader: strings.NewReader("busy"), onClose: func() { closed[i] = true }}
+		return &http.Response{StatusCode: http.StatusServiceUnavailable, Body: body, Request: req}, nil
+	}
+
+	resp, err := greq.New("http://example.com").Doer(doer).WithMaxRetries(2).GetDo("/")
+	assert.NoErr(t, err)
+	assert.Eq(t, []bool{true, true, false}, closed)
+	assert.Eq(t, "busy", resp.BodyString())
+}
+
+type closeRecorder struct {
+	io.Reader
+	onClose func()
+}
+
+func (c *closeRecorder) Close() error {
+	c.onClose()
+	return nil
 }
 
 // TestClient_Retry_MaxAttempts 测试最大重试次数
