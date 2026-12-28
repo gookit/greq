@@ -2,6 +2,11 @@ package greq_test
 
 import (
 	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gookit/goutil/x/assert"
@@ -20,4 +25,23 @@ func TestResponse_String(t *testing.T) {
 
 	fmt.Print(resp.String())
 	resp.QuietCloseBody()
+}
+
+func TestResponse_SaveFileStatus(t *testing.T) {
+	for _, status := range []int{http.StatusCreated, http.StatusMultipleChoices} {
+		resp := greq.NewResponse(&http.Response{
+			StatusCode: status,
+			Body:       io.NopCloser(strings.NewReader("data")),
+		}, nil)
+		path := filepath.Join(t.TempDir(), "result")
+		n, err := resp.SaveFile(path)
+		if status == http.StatusCreated {
+			assert.NoErr(t, err)
+			assert.Eq(t, 4, n)
+		} else {
+			assert.Err(t, err)
+			_, statErr := os.Stat(path)
+			assert.True(t, os.IsNotExist(statErr))
+		}
+	}
 }

@@ -390,7 +390,7 @@ func (h *Client) Download(url, savePath string, optFns ...OptionFn) (int, error)
 		return 0, err
 	}
 
-	if resp.IsFail() {
+	if !resp.IsSuccessful() {
 		resp.QuietCloseBody()
 		return 0, fmt.Errorf("Download failed, status code: %d", resp.StatusCode)
 	}

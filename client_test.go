@@ -429,6 +429,23 @@ func TestClient_String(t *testing.T) {
 	fmt.Println(str)
 }
 
+func TestClient_DownloadPartialContent(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Range", "bytes 0-2/6")
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = io.WriteString(w, "abc")
+	}))
+	defer server.Close()
+
+	path := filepath.Join(t.TempDir(), "part")
+	n, err := greq.New().Download(server.URL, path, greq.WithHeader("Range", "bytes=0-2"))
+	assert.NoErr(t, err)
+	assert.Eq(t, 3, n)
+	data, err := os.ReadFile(path)
+	assert.NoErr(t, err)
+	assert.Eq(t, "abc", string(data))
+}
+
 func TestClient_Download(t *testing.T) {
 	// 创建临时目录
 	tempDir, err := os.MkdirTemp("", "greq_download_test")
