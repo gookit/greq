@@ -141,7 +141,7 @@ func (r *Response) BodyStringE() (string, error) {
 //
 // Call SaveBody if you really want to save regardless of status.
 func (r *Response) SaveFile(file string) (n int, err error) {
-	if r.IsFail() {
+	if !r.IsSuccessful() {
 		r.QuietCloseBody()
 		return 0, fmt.Errorf("greq: refuse to save body on non-2xx response (status %d)", r.StatusCode)
 	}
